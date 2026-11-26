@@ -18,6 +18,8 @@ export type Ruta = 'bienvenida' | 'main' | 'supervisor_entry' | 'supervisor_main
 // El boton para saltar entre modo tarja y modo supervisor existe SOLO en el
 // telefono de Gaston (mismo device_id fijo que en SessionViewModel.kt).
 const MI_TELEFONO_DEVICE_ID = 'fbb9b66cbf60a6e7';
+/** TEMPORAL: Gaston graba un video. Volver a false cuando termine. */
+const MODO_VIDEO = true;
 
 /**
  * Le pasa al servidor el token de notificaciones del telefono (shell 5.1.0+).
@@ -66,7 +68,11 @@ export function App() {
   const [recuperando, setRecuperando] = useState(() => destinoInicial() === 'bienvenida');
   const [sinConexion, setSinConexion] = useState(() => !navigator.onLine);
   const [recargas, setRecargas] = useState(0);
-  const esMiTelefono = useRef(getDeviceId() === MI_TELEFONO_DEVICE_ID).current;
+  const esElDeGaston = useRef(getDeviceId() === MI_TELEFONO_DEVICE_ID).current;
+  // Modo video: en el telefono de Gaston no se ve nada de lo suyo (cambiar de
+  // pantalla, autorizar fuera de termino). Los demas telefonos no cambian.
+  const ocultoPorVideo = MODO_VIDEO && esElDeGaston;
+  const esMiTelefono = esElDeGaston && !MODO_VIDEO;
 
   // Antes de mandar a elegir sector, preguntar si el telefono ya estaba autorizado.
   // Sin esto, pasar del APK nativo al shell hacia que todos tuvieran que elegir su
@@ -127,9 +133,10 @@ export function App() {
 
   // Modo autorizante (Tarja Fuera de Término): solo se muestra la entrada en los
   // telefonos habilitados en el servidor (hoy, el de quien verifica los cortes).
-  const [autorizanteHabilitado, setAutorizanteHabilitado] = useState(() => !!sesion.getAutorizanteToken());
+  const [autorizanteHabilitado, setAutorizanteHabilitado] = useState(() => !ocultoPorVideo && !!sesion.getAutorizanteToken());
   const [errorAutorizante, setErrorAutorizante] = useState<string | null>(null);
   useEffect(() => {
+    if (ocultoPorVideo) return;
     api.autorizanteHabilitado(getDeviceId())
       .then((r) => setAutorizanteHabilitado(r.habilitado))
       .catch(() => {});
