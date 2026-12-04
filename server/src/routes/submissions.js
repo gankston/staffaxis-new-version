@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid';
 import { verifyDevice } from '../middleware/auth.js';
 
 import { normalizarSeparadorDecimal, completarTipados } from '../lib/tarjaValores.js';
+import { vacacionesDelDia, textoBloqueoVacaciones } from '../lib/vacaciones.js';
 
 export async function submissionRoutes(app) {
 
@@ -36,6 +37,10 @@ export async function submissionRoutes(app) {
       [employee_id]
     );
     if (!emp.rows[0]) return reply.status(404).send({ error: 'Empleado no encontrado' });
+
+    // De vacaciones (cargadas por RRHH en CH): ese dia no se le cargan horas.
+    const vac = await vacacionesDelDia(employee_id, date);
+    if (vac) return reply.status(409).send({ error: textoBloqueoVacaciones(vac), code: 'VACACIONES', vacaciones: vac });
 
     // La mayoria de los sectores siguen auto-aprobados como siempre. Solo los que
     // tienen requiere_aprobacion=true (hoy: sectores de pruebas) pasan por supervisor.

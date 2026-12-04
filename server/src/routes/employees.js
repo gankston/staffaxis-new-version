@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid';
 import { verifyDevice } from '../middleware/auth.js';
 import { normalizarDni, formatoDniValido } from '../lib/dniUtils.js';
 import { enListaNegra, rechazoListaNegra } from '../lib/listaNegra.js';
+import { DNI_EMPLEADO, CORTE_VACACIONES } from '../lib/vacaciones.js';
 
 function toDto(row) {
   return {
@@ -53,11 +54,16 @@ export async function employeeRoutes(app) {
     }
     const sectorId = req.query.sector_id ?? req.device?.sectorId;
     const result = await db.query(
-      `SELECT id, sector_id, first_name, last_name, dni, is_active, dni_foto_frente, dni_foto_dorso
-       FROM employees WHERE sector_id = $1 ORDER BY last_name, first_name`,
+      // vacaciones: las de CH (lib/vacaciones.js) que no terminaron hace mas de
+      // 60 dias, para que la app muestre el cartel y no deje cargar horas.
+      `SELECT e.id, e.sector_id, e.first_name, e.last_name, e.dni, e.is_active, e.dni_foto_frente, e.dni_foto_dorso,
+              (SELECT json_agg(json_build_object('desde', to_char(v.desde, 'YYYY-MM-DD'), 'hasta', to_char(v.hasta, 'YYYY-MM-DD')) ORDER BY v.desde)
+                 FROM ch_vacaciones v
+                WHERE v.dni = ${DNI_EMPLEADO} AND NOT v.anulada AND v.hasta >= GREATEST(CURRENT_DATE - 60, '${CORTE_VACACIONES}'::date)) AS vacaciones
+       FROM employees e WHERE e.sector_id = $1 ORDER BY e.last_name, e.first_name`,
       [sectorId]
     );
-    return reply.send({ employees: result.rows.map(toDto) });
+    return reply.send({ employees: result.rows.map((row) => ({ ...toDto(row), vacaciones: row.vacaciones ?? [] })) });
   });
 
   // GET /api/employees/buscar?dni=X — busca en TODOS los sectores.

@@ -18,6 +18,8 @@ export interface Empleado {
   observacion: string | null;
   tieneFotoFrente: boolean;
   tieneFotoDorso: boolean;
+  /** Vacaciones de CH (desde/hasta, YYYY-MM-DD). Esos dias no se le cargan horas. */
+  vacaciones: Array<{ desde: string; hasta: string }>;
 }
 
 export function aEmpleado(d: EmployeeDto, sectorName: string): Empleado {
@@ -33,6 +35,7 @@ export function aEmpleado(d: EmployeeDto, sectorName: string): Empleado {
     observacion: null,
     tieneFotoFrente: d.tiene_foto_frente,
     tieneFotoDorso: d.tiene_foto_dorso,
+    vacaciones: d.vacaciones ?? [],
   };
 }
 
@@ -255,3 +258,20 @@ export async function listarRegistros(opts: {
   const r = await api.getSubmissions(opts.desde, opts.hasta, opts.empleadoId);
   return (r.rows ?? []).map(aRegistro);
 }
+
+/** Desde cuando frenan la carga (mismo corte que server/src/lib/vacaciones.js). */
+const CORTE_VACACIONES = '2026-12-04';
+
+/** Las vacaciones que cubren esa fecha (desde el corte), o null. */
+export function vacacionesDelDia(e: Pick<Empleado, 'vacaciones'>, fecha: string): { desde: string; hasta: string } | null {
+  if (fecha < CORTE_VACACIONES) return null;
+  return (e.vacaciones ?? []).find((v) => v.desde <= fecha && fecha <= v.hasta) ?? null;
+}
+
+/** Las que tiene ahora, o las proximas que empiezan antes de `hastaFecha`. */
+export function vacacionesCercanas(e: Pick<Empleado, 'vacaciones'>, hoy: string, hastaFecha: string): { desde: string; hasta: string } | null {
+  return (e.vacaciones ?? []).find((v) => v.hasta >= hoy && v.desde <= hastaFecha) ?? null;
+}
+
+/** "20/12" a partir de "2026-12-20". */
+export const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;

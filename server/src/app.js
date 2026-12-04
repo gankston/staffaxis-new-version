@@ -18,6 +18,8 @@ import { webAppRoutes, adminWebRoutes } from './routes/webApp.js';
 import { certificadoRoutes, limpiarCertificadosHuerfanos } from './routes/certificados.js';
 import { pushRoutes }       from './routes/push.js';
 import { fueraTerminoRoutes } from './routes/fueraTermino.js';
+import { vacacionesRoutes } from './routes/vacaciones.js';
+import { migrarVacaciones, arrancarSincronizacion } from './lib/vacaciones.js';
 
 // Espera a que la DB esté lista (la red interna de Railway puede tardar al arrancar).
 // Reintenta con paciencia en vez de crashear al primer timeout.
@@ -224,6 +226,7 @@ const start = async () => {
   await app.register(certificadoRoutes);
   await app.register(pushRoutes);
   await app.register(fueraTerminoRoutes);
+  await app.register(vacacionesRoutes);
 
   app.get('/health', async () => ({ ok: true }));
 
@@ -241,6 +244,10 @@ const start = async () => {
       console.error('Migraciones fallaron (server sigue arriba):', err.message);
     }
     // Con la base lista; si falla, el server sigue igual.
+    // Vacaciones de CH: aparte de las otras migraciones, porque la lista de
+    // empleados de los telefonos lee estas tablas. Despues, una vuelta ahora y cada 15 minutos.
+    await migrarVacaciones().catch((e) => app.log.error(e, 'migrar vacaciones'));
+    arrancarSincronizacion(app.log);
     await limpiarCertificadosHuerfanos(app.log).catch((e) => app.log.error(e, 'limpiar certificados huerfanos'));
   } else {
     console.error('DB no respondió tras los reintentos; el server queda arriba igual');

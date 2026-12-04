@@ -6,7 +6,7 @@ import { IconoAlerta, IconoCalendario, IconoCheck, IconoDesplegar, IconoGuardar 
 import { FormularioCarga } from './FormularioCarga';
 import { puedeGuardar, type ValoresCarga } from './logica';
 import { desdeISO, esFechaCargable, fechasCargables, hoyISO, sumarDias } from '../../domain/fechaCarga';
-import type { Empleado } from '../../lib/empleados';
+import { ddmm, vacacionesDelDia, type Empleado } from '../../lib/empleados';
 
 const MESES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -74,7 +74,12 @@ export function DialogoHoras({
   const esElegible = (f: string) => (fechasPermitidas ? fechasPermitidas.includes(f) : esFechaCargable(f, hoy, sectorId));
   const [eligiendoFecha, setEligiendoFecha] = useState(false);
   const faltaDni = !empleado.dni?.trim();
-  const habilitado = !faltaDni && puedeGuardar(valores) && !guardando;
+  // De vacaciones ese dia (cargadas por RRHH en CH): no se le cargan horas. El
+  // servidor tambien lo frena; esto es para avisar antes de completar todo.
+  const vac = vacacionesDelDia(empleado, fecha);
+  const habilitado = !faltaDni && !vac && puedeGuardar(valores) && !guardando;
+  // Un rechazo por vacaciones no es de señal: no tiene sentido decir "reintentá".
+  const errorDeVacaciones = !!error && /de vacaciones/i.test(error);
 
   return (
     <Modal
@@ -109,10 +114,29 @@ export function DialogoHoras({
           </span>
           <div style={{ fontSize: 13, color: 'var(--error)', lineHeight: 1.45 }}>
             <strong>No se pudo guardar.</strong> {error}
-            <div style={{ marginTop: 4, color: 'var(--texto-tenue)' }}>
-              No se perdió nada: los datos siguen cargados. Fijate la señal y dale Reintentar.
-            </div>
+            {!errorDeVacaciones && (
+              <div style={{ marginTop: 4, color: 'var(--texto-tenue)' }}>
+                No se perdió nada: los datos siguen cargados. Fijate la señal y dale Reintentar.
+              </div>
+            )}
           </div>
+        </div>
+      )}
+      {vac && !errorDeVacaciones && (
+        <div
+          style={{
+            background: 'rgba(0,137,123,0.18)',
+            border: '1px solid rgba(77,182,172,0.6)',
+            borderRadius: 12,
+            padding: '10px 14px',
+            marginBottom: 12,
+            fontSize: 13,
+            color: '#b2dfdb',
+            lineHeight: 1.45,
+          }}
+        >
+          <strong>Está de vacaciones</strong> del {ddmm(vac.desde)} al {ddmm(vac.hasta)} (cargadas por RRHH).
+          No se le pueden cargar horas ese día. Si es un error, avisá a RRHH.
         </div>
       )}
       {aviso && (

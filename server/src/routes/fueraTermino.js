@@ -34,6 +34,7 @@ import { db } from '../db.js';
 import { verifyAdmin, verifyDevice, verifySupervisor } from '../middleware/auth.js';
 import { mandarPush } from '../lib/push.js';
 import { filaDeTarja, limpiarCuerpo } from '../lib/tarjaDesdeCuerpo.js';
+import { vacacionesDelDia, textoBloqueoVacaciones } from '../lib/vacaciones.js';
 
 export const MOTIVOS = {
   sin_internet: 'Sin internet',
@@ -360,6 +361,8 @@ export async function fueraTerminoRoutes(app) {
     if (date < fd || date > fh) return reply.status(400).send({ error: 'Esa fecha no está dentro del pedido' });
     const emp = await db.query('SELECT sector_id FROM employees WHERE id = $1', [employee_id]);
     if (!emp.rows[0]) return reply.status(404).send({ error: 'Empleado no encontrado' });
+    const vac = await vacacionesDelDia(employee_id, date);
+    if (vac) return reply.status(409).send({ error: textoBloqueoVacaciones(vac), code: 'VACACIONES', vacaciones: vac });
 
     const cuerpo = limpiarCuerpo(req.body);
     const { cols, vals } = filaDeTarja(cuerpo);

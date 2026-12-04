@@ -141,6 +141,8 @@ export interface EmployeeDto {
   is_active: boolean;
   tiene_foto_frente: boolean;
   tiene_foto_dorso: boolean;
+  /** Vacaciones cargadas por RRHH en CH (solo en la lista del sector). */
+  vacaciones?: Array<{ desde: string; hasta: string }>;
 }
 
 /** Una ficha encontrada por DNI, con el sector donde esta hoy. */

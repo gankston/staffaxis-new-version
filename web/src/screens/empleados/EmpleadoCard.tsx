@@ -1,5 +1,6 @@
 /** Port de presentation/components/EmpleadoCard.kt — mismos degradés y badges. */
-import type { Empleado } from '../../lib/empleados';
+import { ddmm, vacacionesCercanas, type Empleado } from '../../lib/empleados';
+import { hoyISO, sumarDias } from '../../domain/fechaCarga';
 
 const IconoReloj = ({ color }: { color: string }) => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill={color} aria-hidden>
@@ -34,6 +35,10 @@ export function EmpleadoCard({
 
   const tintReloj = estaAusenteHoy || tieneHorasHoy ? '#ffffff' : 'var(--turquesa-brillante)';
   const tintEditar = estaAusenteHoy || tieneHorasHoy ? '#ffffff' : 'var(--purple80)';
+
+  // Vacaciones de CH: las de ahora, o las que empiezan en la proxima semana.
+  const hoy = hoyISO();
+  const vac = vacacionesCercanas(empleado, hoy, sumarDias(hoy, 7));
 
   const ambas = empleado.tieneFotoFrente && empleado.tieneFotoDorso;
   const alguna = empleado.tieneFotoFrente || empleado.tieneFotoDorso;
@@ -95,6 +100,25 @@ export function EmpleadoCard({
               </div>
             </>
           ) : null}
+
+          {vac && (
+            <>
+              <div style={{ height: 4 }} />
+              <div
+                style={{
+                  display: 'inline-block',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: '#e0f2f1',
+                  background: 'rgba(0,137,123,0.55)',
+                  borderRadius: 8,
+                  padding: '2px 8px',
+                }}
+              >
+                {vac.desde <= hoy ? `De vacaciones hasta el ${ddmm(vac.hasta)}` : `Vacaciones desde el ${ddmm(vac.desde)}`}
+              </div>
+            </>
+          )}
 
           {estaAusenteHoy && (
             <>
