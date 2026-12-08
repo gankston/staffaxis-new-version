@@ -272,9 +272,10 @@ async function cargarTarjas(cliente, p) {
   const salteadas = [];
   for (const it of items.rows) {
     const { cols, vals } = filaDeTarja(it.cuerpo ?? {});
-    const base = ['id', 'employee_id', 'sector_id', 'date', 'status', 'fuera_termino_id'];
+    // cargada_por_device: el telefono del encargado que mando el pedido.
+    const base = ['id', 'employee_id', 'sector_id', 'date', 'status', 'fuera_termino_id', 'cargada_por_device'];
     const todos = [...base, ...cols];
-    const valores = [uuid(), it.employee_id, p.sector_id, iso(it.date), 'approved', p.id, ...vals];
+    const valores = [uuid(), it.employee_id, p.sector_id, iso(it.date), 'approved', p.id, p.device_id ?? null, ...vals];
     // DO NOTHING: si ese dia ya tiene una tarja viva (cargada por otro lado
     // mientras tanto) no se pisa, se avisa en el resultado.
     const ins = await cliente.query(

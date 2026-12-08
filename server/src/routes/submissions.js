@@ -82,9 +82,10 @@ export async function submissionRoutes(app) {
          cosecha_canadas, cosecha_inv, cosecha_bananas, tantero_invernadero, tantero_campo,
          carga_camion_bolsas_50, carga_camion_bolsas_25, carga_camion_bolsas_otro,
          movimiento_estiba_bolsas_50, movimiento_estiba_bolsas_25, movimiento_estiba_bolsas_otro,
-         bolsas_25, bolsas_50, cambio_bolsa
+         bolsas_25, bolsas_50, cambio_bolsa,
+         cargada_por_device
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48)
        ON CONFLICT (employee_id, date) WHERE NOT is_deleted
        DO UPDATE SET minutes_worked         = EXCLUDED.minutes_worked,
                      notes                  = EXCLUDED.notes,
@@ -136,6 +137,8 @@ export async function submissionRoutes(app) {
                      aprobada_por           = NULL,
                      aprobada_en            = NULL,
                      fue_editada            = true,
+                     -- Quien cargo la tarja queda; aca va el telefono que la modifico.
+                     editada_por_device     = EXCLUDED.cargada_por_device,
                      updated_at             = NOW()`,
       [
         id, employee_id, emp.rows[0].sector_id, date, mw, notes ?? null, statusInicial, latitude ?? null, longitude ?? null,
@@ -148,6 +151,9 @@ export async function submissionRoutes(app) {
         carga_camion_bolsas_50 ?? null, carga_camion_bolsas_25 ?? null, carga_camion_bolsas_otro ?? null,
         movimiento_estiba_bolsas_50 ?? null, movimiento_estiba_bolsas_25 ?? null, movimiento_estiba_bolsas_otro ?? null,
         bolsas_25 ?? null, bolsas_50 ?? null, cambio_bolsa ?? null,
+        // El telefono (device_id) que cargo la tarja: hasta el 08/12/2026 no se
+        // guardaba y no habia forma de saber desde que telefono se cargo cada una.
+        req.device?.deviceId ?? null,
       ]
     );
 

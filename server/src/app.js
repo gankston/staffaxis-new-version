@@ -117,6 +117,8 @@ async function runMigrations() {
   // Certificados con frente y dorso (19/11/2026). El archivo de siempre es el
   // frente; el dorso es opcional para no romper los que ya estan cargados.
   await db.query(`
+    ALTER TABLE submissions ADD COLUMN IF NOT EXISTS cargada_por_device TEXT;
+    ALTER TABLE submissions ADD COLUMN IF NOT EXISTS editada_por_device TEXT;
     ALTER TABLE certificados_medicos ADD COLUMN IF NOT EXISTS archivo_dorso TEXT;
     ALTER TABLE certificados_medicos ADD COLUMN IF NOT EXISTS tipo_archivo_dorso TEXT;
     ALTER TABLE certificados_medicos ADD COLUMN IF NOT EXISTS nombre_original_dorso TEXT;
