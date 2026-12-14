@@ -1,5 +1,5 @@
 /**
- * Selector de pantalla SOLO para el telefono de Gaston (MI_TELEFONO_DEVICE_ID en
+ * Selector de pantalla SOLO para el telefono de Gaston (MIS_TELEFONOS_DEVICE_IDS en
  * App.tsx): pasa entre encargado, supervisor y autorizante sin cerrar ninguna
  * sesion ni borrar datos de la app. A los demas telefonos no les aparece.
  */

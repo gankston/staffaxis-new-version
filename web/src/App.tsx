@@ -17,9 +17,10 @@ export type Ruta = 'bienvenida' | 'main' | 'supervisor_entry' | 'supervisor_main
 
 // El boton para saltar entre modo tarja y modo supervisor existe SOLO en el
 // telefono de Gaston (mismo device_id fijo que en SessionViewModel.kt).
-const MI_TELEFONO_DEVICE_ID = 'fbb9b66cbf60a6e7';
-/** TEMPORAL: Gaston graba un video. Volver a false cuando termine. */
-const MODO_VIDEO = true;
+// TECNO LH8n (el de siempre) y Samsung A14 (desde el 14/12/2026).
+const MIS_TELEFONOS_DEVICE_IDS = ['fbb9b66cbf60a6e7', '112da908fe5e93d9'];
+/** Gaston grabando un video: oculta lo suyo en su telefono. */
+const MODO_VIDEO = false;
 
 /**
  * Le pasa al servidor el token de notificaciones del telefono (shell 5.1.0+).
@@ -68,7 +69,7 @@ export function App() {
   const [recuperando, setRecuperando] = useState(() => destinoInicial() === 'bienvenida');
   const [sinConexion, setSinConexion] = useState(() => !navigator.onLine);
   const [recargas, setRecargas] = useState(0);
-  const esElDeGaston = useRef(getDeviceId() === MI_TELEFONO_DEVICE_ID).current;
+  const esElDeGaston = useRef(MIS_TELEFONOS_DEVICE_IDS.includes(getDeviceId())).current;
   // Modo video: en el telefono de Gaston no se ve nada de lo suyo (cambiar de
   // pantalla, autorizar fuera de termino). Los demas telefonos no cambian.
   const ocultoPorVideo = MODO_VIDEO && esElDeGaston;
